@@ -3,6 +3,13 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateMenuDto } from './dto/create-menu.dto';
 import { UpdateMenuDto } from './dto/update-menu.dto';
 
+type MenuNode = {
+  id: string;
+  name: string;
+  depth: number;
+  children: MenuNode[];
+};
+
 @Injectable()
 export class MenuService {
   constructor(private prisma: PrismaService) {}
@@ -24,27 +31,22 @@ export class MenuService {
         orderBy: { order: 'asc' },
       });
 
-      const buildTree = (
-        items: Array<{
-          id: string;
-          name: string;
-          depth: number;
-          parentId: string | null;
-        }>,
-        parentId: string | null = null,
-      ): Array<{ id: string; name: string; depth: number; children: any[] }> =>
-        items
-          .filter((item) => item.parentId === parentId)
-          .map((item) => ({
-            id: item.id,
-            name: item.name,
-            depth: item.depth,
-            children: buildTree(items, item.id),
-          }));
+      const nodes = new Map<string, MenuNode>();
+      const roots: MenuNode[] = [];
+      for (const { id, name, depth } of flatMenus) {
+        nodes.set(id, { id, name, depth, children: [] });
+      }
 
-      const hierarchicalMenus = buildTree(flatMenus);
-
-      return hierarchicalMenus;
+      // Children can sort before their parents. Attach them in query order.
+      for (const { id, parentId } of flatMenus) {
+        const node = nodes.get(id)!;
+        if (parentId === null) {
+          roots.push(node);
+        } else {
+          nodes.get(parentId)?.children.push(node);
+        }
+      }
+      return roots;
     } catch (error) {
       console.error('Error retrieving menu hierarchy:', error);
       throw new Error(`Failed to retrieve menu hierarchy: ${error.message}`);
