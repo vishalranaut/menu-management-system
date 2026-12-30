@@ -49,7 +49,7 @@ export class MenuService {
       return roots;
     } catch (error) {
       console.error('Error retrieving menu hierarchy:', error);
-      throw new Error(`Failed to retrieve menu hierarchy: ${error.message}`);
+      throw new Error('Failed to retrieve menu hierarchy');
     }
   }
 
