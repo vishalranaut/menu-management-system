@@ -1,0 +1,16 @@
+name: Repository checks
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check for tracked environment overrides
+        run: bash .github/scripts/check-env.sh
+      - name: Test the index guard in a temporary repository
+        run: bash .github/scripts/test-env.sh
